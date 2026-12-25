@@ -17,13 +17,15 @@ struct Land {
     ox: Vec<f32>, share: Vec<f32>, peak: Vec<f32>, wet: Vec<f32>, view: Vec<f32>, rough: Vec<f32>,
     /// 0 land, 1 sea, 2 river coming in, 3 river going out
     kind: Vec<u8>, inflow: usize, special: Vec<u32>,
+    /// Pumps and spillways, five numbers each: from cell, to cell, pump rate in m3/s, opening area in m2, sill height.
+    links: Vec<f32>, moved: f64,
 }
 static mut LAND: Option<Land> = None;
 fn land() -> &'static mut Land { unsafe { LAND.get_or_insert_with(Land::default) } }
 
 #[no_mangle] pub extern "C" fn open(w: usize, h: usize, dx: f32) { // w must be a multiple of four
     let n = w * h; let z = || vec![0f32; n];
-    *land() = Land { w, h, dx, time: 0.0, base: z(), work: z(), bed: z(), depth: z(), qx: z(), qy: z(), level: z(), ox: vec![0.0; n + 4], share: z(), peak: z(), wet: z(), view: vec![0.0; n * 4], rough: vec![0.03; n], kind: vec![0; n], inflow: 0, special: Vec::new() };
+    *land() = Land { w, h, dx, time: 0.0, base: z(), work: z(), bed: z(), depth: z(), qx: z(), qy: z(), level: z(), ox: vec![0.0; n + 4], share: z(), peak: z(), wet: z(), view: vec![0.0; n * 4], rough: vec![0.03; n], kind: vec![0; n], inflow: 0, special: Vec::new(), links: Vec::new(), moved: 0.0 };
 }
 #[no_mangle] pub extern "C" fn ptr(which: u32) -> *mut f32 {
     let l = land(); match which { 0 => &mut l.base, 1 => &mut l.work, 2 => &mut l.depth, 3 => &mut l.peak, 4 => &mut l.view, 5 => &mut l.rough, 6 => &mut l.qx, 7 => &mut l.qy, _ => &mut l.wet }.as_mut_ptr()
@@ -32,15 +34,20 @@ fn land() -> &'static mut Land { unsafe { LAND.get_or_insert_with(Land::default)
 #[no_mangle] pub extern "C" fn time() -> f64 { land().time }
 /// Call after changing the ground, the earthworks or the cell kinds.
 #[no_mangle] pub extern "C" fn settle() { let l = land(); for i in 0..l.bed.len() { l.bed[i] = l.base[i] + l.work[i]; } l.special = (0..l.kind.len() as u32).filter(|&i| l.kind[i as usize] != 0).collect(); l.inflow = l.kind.iter().filter(|&&k| k == 2).count(); }
-#[no_mangle] pub extern "C" fn restart() { let l = land(); l.time = 0.0; for v in [&mut l.qx, &mut l.qy, &mut l.peak, &mut l.wet] { v.fill(0.0); } }
-/// Longest stable step for the deepest water.
-#[no_mangle] pub extern "C" fn safe_step() -> f32 { let l = land(); let m = l.depth.iter().fold(0.5f32, |a, &b| a.max(b)); 0.7 * l.dx / (G * m).sqrt() }
+#[no_mangle] pub extern "C" fn restart() { let l = land(); l.time = 0.0; l.moved = 0.0; for v in [&mut l.qx, &mut l.qy, &mut l.peak, &mut l.wet] { v.fill(0.0); } }
+/// Makes room for pumps and spillways.
+#[no_mangle] pub extern "C" fn links(n: usize) -> *mut f32 { let l = land(); l.links.clear(); l.links.resize(n * 5, 0.0); l.links.as_mut_ptr() }
+/// Water moved by pumps and spillways so far, in m3.
+#[no_mangle] pub extern "C" fn moved() -> f64 { land().moved }
+#[no_mangle] pub extern "C" fn reserve(bytes: usize) { let v: Vec<u8> = Vec::with_capacity(bytes); core::hint::black_box(v.as_ptr()); }
+/// Longest stable step for the deepest water. In two directions the limit is 0.7, and deep lakes need some room below it.
+#[no_mangle] pub extern "C" fn safe_step() -> f32 { let l = land(); let m = l.depth.iter().fold(0.5f32, |a, &b| a.max(b)); 0.48 * l.dx / (G * m).sqrt() }
 
 /// Cube root good to about 0.1%, four at once.
 #[inline(always)] fn cbrt(x: v128) -> v128 {
     let (third, two) = (f32x4_splat(1.0 / 3.0), f32x4_splat(2.0 / 3.0));
     let y = i32x4_add(i32x4_trunc_sat_f32x4(f32x4_mul(f32x4_convert_i32x4(x), third)), i32x4_splat(709_921_077));
-    let fix = |y: v128| f32x4_add(f32x4_mul(y, two), f32x4_div(f32x4_mul(x, third), f32x4_mul(y, y))); fix(fix(y))
+    let fix = |y: v128| f32x4_add(f32x4_mul(y, two), f32x4_div(f32x4_mul(x, third), f32x4_mul(y, y))); fix(y)
 }
 /// Flow across four cell edges. `a` is the cell before the edge and `b` the cell after it.
 #[inline(always)] fn flux(q: v128, before: v128, after: v128, la: v128, lb: v128, za: v128, zb: v128, n: v128, dt: f32, dx: f32) -> v128 {
@@ -48,8 +55,8 @@ fn land() -> &'static mut Land { unsafe { LAND.get_or_insert_with(Land::default)
     let hs = v128_bitselect(hf, f32x4_splat(1.0), on); let gh = f32x4_mul(hs, f32x4_splat(G));
     let s = f32x4_add(f32x4_mul(q, f32x4_splat(KEEP)), f32x4_mul(f32x4_add(before, after), f32x4_splat((1.0 - KEEP) * 0.5)));
     let top = f32x4_sub(s, f32x4_mul(f32x4_mul(gh, f32x4_splat(dt / dx)), f32x4_sub(lb, la)));
-    let drag = f32x4_div(f32x4_mul(f32x4_mul(f32x4_splat(G * dt), f32x4_mul(n, n)), f32x4_abs(q)), f32x4_mul(f32x4_mul(hs, hs), cbrt(hs)));
-    let v = f32x4_div(top, f32x4_add(f32x4_splat(1.0), drag)); let cap = f32x4_mul(hs, f32x4_sqrt(gh)); // no faster than the wave speed
+    let h73 = f32x4_mul(f32x4_mul(hs, hs), cbrt(hs)); let drag = f32x4_mul(f32x4_mul(f32x4_splat(G * dt), f32x4_mul(n, n)), f32x4_abs(q)); // friction over depth to the 7/3
+    let v = f32x4_div(f32x4_mul(top, h73), f32x4_add(h73, drag)); let cap = f32x4_mul(hs, f32x4_sqrt(gh)); // no faster than the wave speed
     v128_and(f32x4_pmin(cap, f32x4_pmax(f32x4_neg(cap), v)), on)
 }
 #[inline(always)] fn get(s: &[f32], i: usize) -> v128 { let p = &s[i..i + 4]; unsafe { v128_load(p.as_ptr() as *const v128) } }
@@ -94,6 +101,11 @@ fn land() -> &'static mut Land { unsafe { LAND.get_or_insert_with(Land::default)
             let net = f32x4_sub(f32x4_add(west, north), f32x4_add(qx, get(&l.qy, i))); let d = f32x4_add(f32x4_add(get(&l.depth, i), f32x4_mul(kk, net)), wetter); put(&mut l.depth, i, f32x4_pmax(zero, d));
         } }
         for &i in &l.special { let (i, d) = (i as usize, l.depth[i as usize]); l.depth[i] = match l.kind[i] { 1 => (sea - l.bed[i]).max(0.0), 2 => d + feed, _ => d.min((out - l.bed[i]).max(0.0)) }; }
+        let area = dx * dx; for q in 0..l.links.len() / 5 { // pumps run at a set rate, spillways at the speed the drop gives them
+            let k = &l.links[q * 5..q * 5 + 5]; let (a, b) = (k[0] as usize, k[1] as usize); let (za, zb) = (l.bed[a] + l.depth[a], l.bed[b] + l.depth[b]); let head = za - zb.max(k[4]);
+            let rate = if k[3] > 0.0 { if head > 0.0 { 0.65 * k[3] * (2.0 * G * head).sqrt() } else { 0.0 } } else if l.depth[a] > 0.05 { k[2] } else { 0.0 };
+            let v = (rate * dt / area).min(l.depth[a] * 0.3); l.depth[a] -= v; l.depth[b] += v; l.moved += (v * area) as f64;
+        }
         l.time += dt as f64;
     }
     let span = dt * count as f32;
