@@ -1,0 +1,35 @@
+# Delta
+
+Flood defence on delta land. Raise earth banks, dig canals and fit sluice gates on a 3D landscape in the style of Bangladesh, then send in a monsoon river, a cyclone surge or a haor flash flood and see which villages stay dry.
+
+## Run it
+
+Needs Node 24 or newer.
+
+```
+npm ci
+npm run dev      # http://localhost:5203
+npm test         # flow and landscape checks
+npm run build    # static site in dist/
+```
+
+The flow solver is written in Rust and compiled to WebAssembly. The compiled file is in the repository. To change it, install the `wasm32-unknown-unknown` target and run `npm run core`.
+
+## The physics
+
+The local inertial form of the shallow water equations (Bates, Horritt and Fewtrell, 2010) on a 256 by 192 grid of 40 m squares, with Manning friction, rain, tides, river inflow and wearing away of earth banks by fast water.
+
+The tests check that still water stays still, no water is lost, long waves travel at the right speed, a steady river settles to Manning's depth, rain collects at the rate it falls, and every place starts dry and floods if nothing is built.
+
+## Limits
+
+- The three places are invented. Costs are rough.
+- No seepage, no soil absorption, no wind waves, no moving river bed.
+- Not for real flood advice.
+
+## Layout
+
+- `core` Rust flow solver
+- `src/model` landscapes, events, costs and results
+- `src/scene.ts` 3D land, water, villages and weather
+- `src/views/flood.ts` the page and its tools
