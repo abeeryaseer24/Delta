@@ -1,6 +1,11 @@
 # Delta
 
-Flood defence on delta land. Raise earth banks, dig canals and fit sluice gates on a 3D landscape in the style of Bangladesh, then send in a monsoon river, a cyclone surge or a haor flash flood and see which villages stay dry.
+Flood defence on delta land. Raise earth banks, dig canals, fit sluice gates and pumps on a 3D landscape in the style of Bangladesh, then send in the water and see who stays dry.
+
+- **Monsoon river, cyclone coast and haor flash flood**, each with a budget to spend.
+- **Hill dam**: work the spillway gates. Too little and the dam is overtopped and torn open, too much and you flood the town.
+- **Waterlogged city**: a cloudburst on streets lower than the river, with blocked canals and pumps.
+- **Your own land**: shape hills and lakes, and set the river and rain.
 
 ## Run it
 
@@ -17,13 +22,13 @@ The flow solver is written in Rust and compiled to WebAssembly. The compiled fil
 
 ## The physics
 
-The local inertial form of the shallow water equations (Bates, Horritt and Fewtrell, 2010) on a 256 by 192 grid of 40 m squares, with Manning friction, rain, tides, river inflow and wearing away of earth banks by fast water.
+The local inertial form of the shallow water equations (Bates, Horritt and Fewtrell, 2010) on a 256 by 192 grid of 40 m squares, with Manning friction, rain, tides, river inflow wearing away of earth banks by fast water, pumps, and spillway flow from the head of water.
 
 The tests check that still water stays still, no water is lost, long waves travel at the right speed, a steady river settles to Manning's depth, rain collects at the rate it falls, and every place starts dry and floods if nothing is built.
 
 ## Limits
 
-- The three places are invented. Costs are rough.
+- The places are invented. Costs are rough.
 - No seepage, no soil absorption, no wind waves, no moving river bed.
 - Not for real flood advice.
 
