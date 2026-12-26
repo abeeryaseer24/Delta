@@ -3,6 +3,8 @@
 //! smoothing of de Almeida and others 2012): gravity, bed slope, Manning friction and local acceleration.
 #![allow(static_mut_refs)] // one landscape, one thread
 use core::arch::wasm32::*;
+mod bay;
+mod cells;
 
 const G: f32 = 9.81;
 /// Share of each cell's own flow kept when smoothing with its neighbours.
