@@ -10,3 +10,4 @@
 .lab .panel { gap: 16px; } .houses { width: 100%; border-collapse: collapse; font-size: 16.5px; } .houses caption { text-align: left; font-weight: 600; padding-bottom: 4px; } .houses th, .houses td { text-align: right; font-weight: 400; padding: 5px 0 5px 12px; border-top: 1px solid #d6d6d6; font-variant-numeric: tabular-nums; } .houses thead th { border: 0; color: #555; } .houses th:first-child { text-align: left; padding-left: 0; } .houses tr.wet td { font-weight: 600; } .houses thead th:first-child { min-width: 9ch; }
 @media (max-width: 1100px) { .tool.lab { grid-template-columns: minmax(0, 1fr) 380px; } }
 @media (max-width: 860px) { .tool.lab { grid-template-columns: minmax(0, 1fr); } .lab .stage { height: auto; min-height: 0; } .view { height: 50dvh; } .bar { padding: 8px 16px 10px; } .result { padding-left: 14px; font-size: 16px; } .probe { padding-left: 14px; max-width: 60%; } .key i { width: 110px; } }
+.scene .bar { min-height: 0; }
