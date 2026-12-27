@@ -6,7 +6,7 @@ const lab = (id: string, group: string, title: string, text: string, load: () =>
 const at = (p: PlaceId) => () => import('./views/flood').then(m => ({ default: m.flood(p) }));
 const flow = 'The land is a grid of 40 m squares. Water moves between them under gravity, bed slope and friction, using the shallow water equations in the form that flood agencies use for wide flat plains.';
 export const GROUPS: Group[] = [{ id: 'defence', name: 'Flood defence' }, { id: 'work', name: 'Rivers at work' }, { id: 'sea', name: 'Sea and salt' }, { id: 'living', name: 'Living with water' }];
-export const SLOW: Record<string, number> = { braid: 14, fan: 16, meander: 12, scour: 9, surge: 14, tsunami: 11, salt: 5, mangrove: 4, wells: 8, polder: 12, launch: 3, shelter: 12 };
+export const SLOW: Record<string, number> = { braid: 14, fan: 16, meander: 12, scour: 9, surge: 14, tsunami: 11, salt: 5, mangrove: 4, wells: 8, polder: 12, launch: 3, shelter: 12, quake: 13, sink: 13, slide: 4.8, hills: 6, clean: 10, rice: 19, silt: 6, share: 4 };
 export const ITEMS: Item[] = [
   old('river', 'defence', 'Monsoon river', 'Five villages, one river, a budget for earth banks', at('river'), { how: [flow, 'The river enters at the far edge and leaves at the near edge. The high ground along its sides is a natural levee, made by older floods dropping their sand there.', 'An earth bank costs more the higher it is, because its base has to widen too.'], tries: ['Run it once with nothing built and watch where the water goes first.', 'Bank only one side of the river and see what happens to the other.', 'Ring the largest villages and give up the fields between them.', 'Pause while a bank is failing and raise it.'], limits: ['Water does not soak into the ground or seep through a bank.', 'The river does not move its own bed or cut its sides.'] }),
   old('coast', 'defence', 'Cyclone coast', 'Mend the old banks before the surge comes', at('coast'), { how: [flow, 'The tide runs all the time. The cyclone adds a surge on top of it and heavy rain, and the peak arrives close to high tide.', 'Fast water flowing over an earth bank cuts it down. That is how most polders fail.'], tries: ['Find the lowest place in the old banks before you spend anything.', 'Fit gates on the banks. Open them when the sea falls to let the rain out.', 'Delay is worth something: watch how long each village stays dry.'], limits: ['Wind waves are left out. Real ones run up and over a bank that looks high enough.', 'Mangroves would slow the surge. There are none here.'] }),
@@ -18,6 +18,9 @@ export const ITEMS: Item[] = [
   lab('fan', 'work', 'Grow a delta', 'Sand and mud build land out into the sea', () => import('./labs/fan')),
   lab('meander', 'work', 'A river that will not stay put', 'Bends grow, meet and are cut off', () => import('./labs/meander')),
   lab('scour', 'work', 'A bridge that digs its own grave', 'Why the Padma Bridge stands on such deep piles', () => import('./labs/scour')),
+  lab('silt', 'work', 'Why the rivers run brown', 'A billion tonnes a year, held up by swirls', () => import('./labs/silt')),
+  lab('hills', 'work', 'Why Sylhet gets so wet', 'Damp wind meets the Meghalaya hills', () => import('./labs/hills')),
+  lab('slide', 'work', 'The night the hill came down', 'Rain, roots and a cut slope', () => import('./labs/slide')),
   lab('surge', 'sea', 'Five cyclones in the Bay', 'Bhola, Chittagong, Sidr, Aila and Amphan', () => import('./labs/surge')),
   lab('tsunami', 'sea', 'The 2004 tsunami', 'Across an ocean at the speed of an airliner', () => import('./labs/tsunami')),
   lab('salt', 'sea', 'How salt climbs a river', 'The tide pushes up, the river pushes back', () => import('./labs/salt')),
@@ -26,4 +29,9 @@ export const ITEMS: Item[] = [
   lab('polder', 'living', 'A hundred years behind a bank', 'The land sinks while the river rises', () => import('./labs/polder')),
   lab('launch', 'living', 'The overloaded launch', 'How many on the roof is too many', () => import('./labs/launch')),
   lab('shelter', 'living', 'The last hours before landfall', 'Warning, trust and buildings on legs', () => import('./labs/shelter')),
+  lab('share', 'living', 'Sharing one river', 'Farakka in April, month by month', () => import('./labs/share')),
+  lab('sink', 'living', 'The dip under Dhaka', 'Millions drink from under their own feet', () => import('./labs/sink')),
+  lab('quake', 'living', 'When the ground turns to soup', 'What an earthquake does to wet sand', () => import('./labs/quake')),
+  lab('clean', 'living', 'From brown river to clear glass', 'Alum, time, sand and chlorine', () => import('./labs/clean')),
+  lab('rice', 'living', 'One season of rice', 'Nearly the same harvest from less water', () => import('./labs/rice')),
 ];
